@@ -4,6 +4,7 @@ import { after, test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import init, { BARCODE_EAN13 } from 'wasmzint';
 import * as c from 'wasmzint/constants';
+import { sample } from '../demo/samples.js';
 
 const module = await init();
 const z = new module.ZintWrapper();
@@ -17,6 +18,19 @@ function success(output) {
 test('package root and constants-only entry point agree', () => {
     assert.equal(BARCODE_EAN13, c.BARCODE_EAN13);
     assert.equal(z.barcodeName(BARCODE_EAN13), 'BARCODE_EAN13');
+});
+
+test('all demo examples including PDF417 and composites generate PNG and SVG', () => {
+    for (const [name, symbology] of c.barcode_items) {
+        const { data, primary } = sample(symbology, z.cap(symbology, c.ZINT_CAP_COMPOSITE));
+        for (const ext of ['png', 'svg']) {
+            const out = z.encodeAndPrint({
+                symbology, primary, outfile: `out.${ext}`, scale: 2, input_mode: c.UNICODE_MODE,
+                output_options: c.BARCODE_QUIET_ZONES | c.COMPLIANT_HEIGHT,
+            }, data);
+            assert.ok(out.result && out.file.length && !out.warning, `${name}: ${out.error ?? out.warning}`);
+        }
+    }
 });
 
 test('classic scripts expose a global factory and generate the same PNG as ESM', async () => {

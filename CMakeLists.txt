@@ -43,8 +43,9 @@ function(wasmzint_module name)
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/dist"
         SUFFIX ".js")
     target_link_libraries(${name} PRIVATE zint-static)
+    # Zint's PDF417 encoders need more than Emscripten's default 64 KiB stack.
     target_link_options(${name} PRIVATE -lembind -sMODULARIZE -sEXPORT_NAME=wasmzint
-        -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0 --emit-tsd ${name}.d.ts ${ARGN})
+        -sSTACK_SIZE=5242880 -sALLOW_MEMORY_GROWTH -sFILESYSTEM=0 --emit-tsd ${name}.d.ts ${ARGN})
     set(outputs "${PROJECT_SOURCE_DIR}/dist/${name}.d.ts")
     if(name STREQUAL "wasmzint")
         list(APPEND outputs "${PROJECT_SOURCE_DIR}/dist/wasmzint.wasm")

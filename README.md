@@ -109,8 +109,16 @@ If you copy assets directly from `node_modules/wasmzint` or use a CDN, use the n
 | `dist/wasmzint.js` + `dist/wasmzint.wasm` | Serve both over HTTP(S). To relocate the binary, call `wasmzint({ locateFile: name => '/assets/' + name })`. |
 | `dist/wasmzint_sf_es6.js` | Standalone ES module with embedded WASM and a default export. For named constants, use `dist/constants.js` or import from the package root. |
 
-[demo.html](https://github.com/oreons/WASMZint/blob/main/demo.html) shows how to draw an SVG on a canvas.
-Open it locally after building the repository.
+### Interactive demo
+
+Download `WASMZint-1.1.0.zip` from [Releases](https://github.com/oreons/WASMZint/releases),
+extract the entire archive and open `demo.html`. The demo works offline. Select a
+barcode type, use its example or enter your own data, adjust the colours, size
+and rotation, then download PNG or SVG. Switch between English and Russian at
+the top of the page. Input is processed locally.
+
+The ZIP uses a 5 MiB WASM stack for PDF417, Compact PDF417 and HIBC PDF417.
+The original npm 1.1.0 build uses a smaller stack and can fail for these formats.
 
 ### Build from source
 
@@ -125,6 +133,11 @@ npm test
 
 `npm test` builds the library, type-checks the examples and runs the tests.
 `npm run build` builds and checks the declarations without running the runtime tests.
+Open `demo.html` after the build. Use `npm run demo` to rebuild the interface
+only, or `npm run release` to run the tests and produce `WASMZint-1.1.0.zip`
+and the static site in `build/pages/`. The commands below without npm build
+only the library, not the demo.
+
 The first build downloads the pinned submodules and installs the SDK locally:
 Zint 2.16.0, Emscripten 6.0.13, libpng 1.6.59 and zlib 1.4.
 
@@ -260,8 +273,16 @@ ECI 26 явно задаёт UTF-8. В зависимости от метода 
 | `dist/wasmzint.js` + `dist/wasmzint.wasm` | Раздавайте оба файла по HTTP(S). Если бинарный файл лежит отдельно, используйте `wasmzint({ locateFile: name => '/assets/' + name })`. |
 | `dist/wasmzint_sf_es6.js` | Самостоятельный ES-модуль со встроенным WASM и экспортом по умолчанию. Именованные константы доступны из `dist/constants.js` или корня npm-пакета. |
 
-В [demo.html](https://github.com/oreons/WASMZint/blob/main/demo.html) показана
-отрисовка SVG на canvas. После сборки проекта этот файл можно открыть локально.
+### Интерактивное демо
+
+Скачайте `WASMZint-1.1.0.zip` из [раздела релизов](https://github.com/oreons/WASMZint/releases),
+распакуйте архив целиком и откройте `demo.html`. Демо работает без интернета.
+Выберите тип штрихкода, подставьте пример или введите свои данные, настройте
+цвета, размер и угол поворота. Результат можно скачать в PNG или SVG.
+Вверху страницы переключается язык интерфейса. Данные обрабатываются локально.
+
+В ZIP-сборке стек WASM увеличен до 5 МиБ для PDF417, Compact PDF417 и HIBC PDF417.
+В исходном npm-пакете 1.1.0 стек меньше, поэтому эти три формата могут не работать.
 
 ### Сборка из исходников
 
@@ -276,6 +297,11 @@ npm test
 
 `npm test` собирает библиотеку, проверяет типы и запускает тесты.
 `npm run build` собирает библиотеку и проверяет декларации без запуска тестов.
+После сборки откройте `demo.html`. Команда `npm run demo` пересобирает только
+интерфейс, а `npm run release` запускает тесты, создаёт `WASMZint-1.1.0.zip`
+и готовит статический сайт в `build/pages/`. Команды без npm из таблицы ниже
+собирают только библиотеку, без демо.
+
 При первой сборке загружаются подмодули и локально устанавливается SDK.
 Версии зафиксированы: Zint 2.16.0, Emscripten 6.0.13, libpng 1.6.59 и zlib 1.4.
 

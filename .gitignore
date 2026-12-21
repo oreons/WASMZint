@@ -4,6 +4,7 @@
 /node_modules/
 /wasmzint*.js
 /wasmzint.wasm
+/WASMZint-*.zip
 *.tgz
 *.tsbuildinfo
 *.log

@@ -3,46 +3,81 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>WASM Zint Demo</title>
-    <script src="./dist/wasmzint_sf.js"></script>
+    <title>WASMZint · Barcode generator</title>
+    <link rel="stylesheet" href="./demo/style.css">
+    <script defer src="./dist/wasmzint_sf.js"></script>
+    <script defer src="./dist/demo.js"></script>
 </head>
 <body>
-    <p>EAN-13 + 5 · Zint <span id="version"></span></p>
-    <canvas id="barcode" style="image-rendering: pixelated"></canvas>
-    <p id="status" role="status"></p>
-    <script>
-        async function render() {
-            const { ZintWrapper } = await wasmzint();
-            const zint = new ZintWrapper();
-            const BARCODE_EAN13 = 15;
-            let output;
-            try {
-                document.getElementById('version').textContent = zint.version();
-                output = zint.encodeAndPrint({
-                    symbology: BARCODE_EAN13, scale: 1.5, height: 50,
-                    fgcolour: '006400', outfile: 'out.svg'
-                }, '123456789012+12345');
-            } finally {
-                zint.delete();
-            }
-            if (!output.result) throw new Error(output.error);
-            document.getElementById('status').textContent = output.warning ?? '';
-            const url = URL.createObjectURL(new Blob([output.file], { type: 'image/svg+xml' }));
-            try {
-                const image = new Image();
-                image.src = url;
-                await image.decode();
-                const canvas = document.getElementById('barcode');
-                canvas.width = image.naturalWidth;
-                canvas.height = image.naturalHeight;
-                canvas.getContext('2d').drawImage(image, 0, 0);
-            } finally {
-                URL.revokeObjectURL(url);
-            }
-        }
-        render().catch(error => {
-            document.getElementById('status').textContent = error.message;
-        });
-    </script>
+    <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+        <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+        <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+        <symbol id="frame" viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 8v8m4-8v8m2-8v8m4-8v8"/></symbol>
+    </svg>
+    <header><div class="wrap bar">
+        <div class="brand"><span class="mark" aria-hidden="true"></span>WASMZint <small id="version"></small></div>
+        <nav>
+            <a href="https://github.com/oreons/WASMZint" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <div id="languages" class="segments">
+                <button type="button" lang="en" data-lang="english">EN</button>
+                <button type="button" lang="ru" data-lang="russian">RU</button>
+            </div>
+        </nav>
+    </div></header>
+    <main class="wrap">
+        <h1 data-tr>Barcode generator</h1>
+        <div class="workspace">
+            <section class="panel controls" aria-labelledby="config">
+                <div class="heading">
+                    <h2 id="config"><svg aria-hidden="true"><use href="#sliders"/></svg><span data-tr>Settings</span></h2>
+                    <button class="text-button" id="reset-form" type="reset" form="editor"><svg aria-hidden="true"><use href="#reset"/></svg><span data-tr>Reset</span></button>
+                </div>
+                <form id="editor" autocomplete="off">
+                    <label class="field"><span data-tr>Barcode type</span><select id="type"></select></label>
+                    <div class="presets" id="presets"></div>
+                    <label class="field" id="primary-field" hidden><span data-tr>Primary data</span><input type="text" id="primary" maxlength="127"></label>
+                    <div class="heading"><label for="data" data-tr>Data</label><button class="text-button" type="button" id="sample" data-tr>Use example</button></div>
+                    <textarea id="data" rows="2" maxlength="2048" spellcheck="false"></textarea>
+                    <div class="pair">
+                        <label class="field"><span data-tr>Scale</span><select id="scale"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option><option value="5">5×</option></select></label>
+                        <label class="field"><span data-tr>Height</span><input id="height" type="number" min="1" max="200" step="1" placeholder="Auto"></label>
+                    </div>
+                    <fieldset>
+                        <legend data-tr>Rotation</legend>
+                        <div class="segments angles">
+                            <label><input type="radio" name="rotation" value="0" checked><span>0°</span></label>
+                            <label><input type="radio" name="rotation" value="90"><span>90°</span></label>
+                            <label><input type="radio" name="rotation" value="180"><span>180°</span></label>
+                            <label><input type="radio" name="rotation" value="270"><span>270°</span></label>
+                        </div>
+                    </fieldset>
+                    <div class="pair">
+                        <label class="field"><span data-tr>Foreground</span><span class="colour"><input id="fg" type="color" value="#131826"><span></span></span></label>
+                        <label class="field"><span data-tr>Background</span><span class="colour"><input id="bg" type="color" value="#ffffff"><span></span></span></label>
+                    </div>
+                    <label class="check"><input id="text" type="checkbox" checked><span data-tr>Show readable text</span></label>
+                </form>
+            </section>
+            <section class="panel preview" aria-labelledby="preview-title">
+                <div class="heading">
+                    <h2 id="preview-title"><svg aria-hidden="true"><use href="#frame"/></svg><span data-tr>Preview</span></h2>
+                    <span id="state" role="status">Loading…</span>
+                </div>
+                <div class="stage">
+                    <img id="image" alt="Barcode" hidden>
+                    <span id="empty" data-tr>Loading…</span>
+                </div>
+                <div class="heading details"><span id="name"></span><span id="size"></span></div>
+                <div id="message" role="alert" hidden></div>
+                <div class="actions">
+                    <a id="png"><svg aria-hidden="true"><use href="#download"/></svg><span data-tr>Download PNG</span></a>
+                    <a id="svg"><svg aria-hidden="true"><use href="#download"/></svg><span data-tr>Download SVG</span></a>
+                </div>
+            </section>
+        </div>
+        <footer><span data-tr>Data stays in your browser.</span><span id="engine"></span></footer>
+        <noscript>Enable JavaScript to run WASMZint. Для запуска нужен JavaScript.</noscript>
+    </main>
 </body>
 </html>
