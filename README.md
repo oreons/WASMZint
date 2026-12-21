@@ -112,7 +112,7 @@ If you copy assets directly from `node_modules/wasmzint` or use a CDN, use the n
 ### Interactive demo
 
 [Try the demo online](https://oreons.github.io/WASMZint/) or download
-[WASMZint-1.1.0.zip](https://github.com/oreons/WASMZint/releases/download/v1.1.0/WASMZint-1.1.0.zip),
+[WASMZint-1.1.1.zip](https://github.com/oreons/WASMZint/releases/download/v1.1.1/WASMZint-1.1.1.zip),
 extract the entire archive and open `demo.html` offline. Select a
 barcode type, use its example or enter your own data, adjust the colours, size
 and rotation, then download PNG or SVG. Switch between English and Russian at
@@ -277,7 +277,7 @@ ECI 26 явно задаёт UTF-8. В зависимости от метода 
 ### Интерактивное демо
 
 [Откройте демо в браузере](https://oreons.github.io/WASMZint/). Для работы без интернета
-скачайте [WASMZint-1.1.0.zip](https://github.com/oreons/WASMZint/releases/download/v1.1.0/WASMZint-1.1.0.zip),
+скачайте [WASMZint-1.1.1.zip](https://github.com/oreons/WASMZint/releases/download/v1.1.1/WASMZint-1.1.1.zip),
 распакуйте архив целиком и откройте `demo.html`.
 Выберите тип штрихкода, подставьте пример или введите свои данные, настройте
 цвета, размер и угол поворота. Результат можно скачать в PNG или SVG.
