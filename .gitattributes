@@ -1,0 +1,5 @@
+.gitignore text
+*.md text
+*.html text
+*.sh text eol=lf
+*.bat text eol=crlf

@@ -1,3 +1,13 @@
-*.wasm
-*.js
-.idea
+/.idea/
+/build/
+/dist/
+/node_modules/
+/wasmzint*.js
+/wasmzint.wasm
+*.tgz
+*.tsbuildinfo
+*.log
+.npmrc
+.env
+.env.*
+__pycache__/

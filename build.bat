@@ -1,11 +1,9 @@
-set "CWD=%~dp0"
-set "CWD=%CWD:\=/%"
-
-REM Build dependencies
-cd deps
-call build_deps.bat
-set "CWD=%~dp0"
-set "CWD=%CWD:\=/%"
-cd %CWD%
-
-call build_nodeps.bat
+@echo off
+setlocal
+python -c "import sys; sys.exit(sys.version_info < (3, 10))" 2>nul
+if errorlevel 1 (
+    py -3 "%~dp0scripts\build.py" %*
+) else (
+    python "%~dp0scripts\build.py" %*
+)
+exit /b %errorlevel%

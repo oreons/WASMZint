@@ -1,124 +1,298 @@
-# Zint WASM Bindings
+# wasmzint
 
-Simple infrastructure and bindings to get the excellent [Zint](https://zint.org.uk/) barcode generation library running in the browser via WebAssembly compiled with [Emscripten](https://emscripten.org/).
+[English](#english) · [Русский](#русский)
 
-Most features should be exposed by the bindings to get most barcode types and configurations to display, but not everything is exposed. The wrapper is farily thin though, so it should be straightforward to see what's going on. Pull requests welcome if you find something necesssary is missing.
+## English
 
-# Building
-Linux: run build.sh (Full build with dependencies) or build_nodeps.sh (App build only, no building dependencies)
-Windows: build.bat or build_no_deps.bat
-Result:
-3 types of results
+`wasmzint` generates barcodes in the browser and Node.js using [Zint](https://zint.org.uk/)
+compiled to WebAssembly. It supports QR Code, Data Matrix, EAN-13, Code 128,
+GS1-128, PDF417, Aztec and other linear and two-dimensional symbologies.
+Get an SVG or PNG file, raw pixels for a canvas, or shapes and text for your own renderer.
 
-1. **wasmzint.js** and **wasmzint.wasm** - separate js and wasm files, can works only on the server.
-2. **wasmzint_sf.js** - wasm is embedded into the js file. Works locally or on a server.
-3. **wasmzint_sf_es6.js** - wasm is embedded into the es6 module. Convenient to use for the import directive
+The npm package includes the WASM binary in the ES module, TypeScript declarations
+and named Zint constants. No server, native library or runtime npm dependencies are required.
 
-build_dependencies.sh (called by build.sh) and build_deps.bat (for windows)  handles passing proper arguments to the dependency projects and building dependencies. Dependencies are pulled in via Git submodules in the /deps directory.
+### Quick start
 
-# Using
-1. Connection via html:
-- include script into html file
-```html
-<script src="./wasmzint_sf.js"></script>
+```sh
+npm install wasmzint
 ```
-- Init wasmzint and use:
-  ```javascript
-  wasmzint().then(function (Module) {
-  const instance = new Module.ZintWrapper()
-  const out = instance.encodeAndPrint({symbology: BARCODE_EANX, scale: 1.5,
-                height: 50, fgcolour: '006400', outfile: 'out.svg'},
-               '123456789012+12345')
-  const version = instance.version()
-  })
-  ```
-[Example drawing to a canvas in demo.html](https://github.com/oreons/WASMZint/blob/main/demo.html).
 
-2. Connection via import module
-```javascript
-   import wasmzint from "./wasmzint_sf_es6.js"
+This ES module creates an EAN-13 barcode with a five-digit add-on. The extension
+of `outfile` selects the format. No file is written to disk.
 
-    ...
-   try {
-        zintModule = await wasmzint()
-        zintInstance = new zintModule.ZintWrapper()
-   }
-   catch(e){
-   }
+```js
+import wasmzint, { BARCODE_EAN13 } from 'wasmzint'
+
+const { ZintWrapper } = await wasmzint()
+const zint = new ZintWrapper()
+try {
+  const out = zint.encodeAndPrint({
+    symbology: BARCODE_EAN13,
+    outfile: 'label.svg',
+    scale: 1.5,
+    fgcolour: '006400'
+  }, '123456789012+12345')
+
+  if (!out.result) throw new Error(out.error)
+  if (out.warning) console.warn(out.warning)
+  const svg = new TextDecoder().decode(out.file)
+  console.log(svg)
+} finally {
+  zint.delete()
+}
 ```
-[Demo vue app with embedded zint](https://github.com/oreons/ZintWebassemblyDemo/releases/tag/1.0.0)  
-[Repository vue demo](https://github.com/oreons/ZintWebassemblyDemo)
 
+Initialise the module once. For a batch of labels, reuse the wrapper and call
+`delete()` after the loop. Each call starts with fresh Zint defaults. The returned
+byte arrays are independent copies: subsequent calls and `delete()` do not change them.
 
-## Functions
-#### **params** - options for zint_symbol structure, [zint api documentation](https://zint.org.uk/manual/chapter/5)
+### TypeScript and constants
 
-Also added 2 parameters to the params object. These are the parameters that are passed to the zint function, see zint api ZBarcode_Encode_and_Print
-- **length**
-- **rotate_angle**
+```ts
+import { BARCODE_QRCODE, UNICODE_MODE, type ZintOptions } from 'wasmzint'
 
-Null by default and should only be passed if needed.
+const options: ZintOptions = {
+  symbology: BARCODE_QRCODE,
+  input_mode: UNICODE_MODE,
+  eci: 26,
+  outfile: 'qr.png'
+}
+```
 
-` In these definitions length can be used to set the length of the input string. This allows the encoding of NUL (ASCII 0) characters in those symbologies which allow this. A value of 0 will disable this usage and Zint will encode data up to the first NUL character in the input string, which must be present.
-  The rotate_angle value can be used to rotate the image when outputting. Valid values are 0, 90, 180 and 270.
-`
+Pass these options to `zint.encodeAndPrint(options, 'Привет')`. ECI 26 explicitly
+specifies UTF-8. The result type depends on the method: `FileResult`, `BufferResult`
+or `VectorResult`. Check `out.result` before accessing its output.
 
-**data** - input string
+To populate a selector without importing the WASM module, use
+`import { barcode_items } from 'wasmzint/constants'`. Each item is a pair
+`[displayName, symbologyId]`. The same module exports individual constants.
 
-#### Return value:
+### Encoding API
 
-Object with params: 
-1. **result** - true or false 
-2. **error** - zint error in text
-3. **errorCode** - zint error number
-4. file, vector, bitmap, etc -  function result
+All three methods take `(options, data)` and return synchronously. Pass `{}` for
+the default options. See the generated `ZintOptions` and [Zint API](https://zint.org.uk/manual/chapter/5)
+for symbol-specific fields such as `option_1`, `option_2` and `option_3`.
 
-List: 
-1. **_encodeAndPrint_**(params, data)
-Call zint function ZBarcode_Encode_and_Print
+| Method | Fields on success |
+| --- | --- |
+| `encodeAndPrint` | `file`: a `Uint8Array` containing PNG (default), SVG, GIF, BMP, EMF, EPS, PCX or TIF bytes. |
+| `encodeAndBuffer` | `bitmap_width`, `bitmap_height`, `bitmap` (RGB) and `alphamap` (one byte per pixel or `null`). `OUT_BUFFER_INTERMEDIATE` changes the bitmap to one ASCII byte per pixel. |
+| `encodeAndVector` | `vector` with `width`, `height`, `rectangles`, `hexagons`, `strings` and `circles`. |
 
-param in zint structure **outfile**
+- `data` accepts a string or a byte array. `length` counts **bytes**, not JavaScript
+  characters. Zero or an omitted length stops at the first NUL. For binary input
+  containing NUL, pass `length: bytes.byteLength`. A length beyond the input is rejected.
+- `rotate_angle` accepts 0, 90, 180 or 270 degrees.
+- Warnings (codes 1–4) keep `result: true` and add `warningCode` and `warning`.
+  Set `warn_level: WARN_FAIL_ALL` to treat warnings as errors. On failure the
+  return value is `{ result: false, errorCode, error }` with no output.
 
-   In this parameter is important to specify the file extension. The file name is not important.
-   For example out.svg. The function will return an svg file in a binary buffer.
-   
-Valid extensions for zint: **.png, .gif, .bmp, .emf, .eps, .pcx, .svg, .tif**
+| Helper | Returns |
+| --- | --- |
+| `barcodeName(symbolId)` | Zint constant name or an empty string for an unknown ID. |
+| `cap(symbolId, flags)` | Requested capability flags supported by this symbology. |
+| `defaultXdim(symbolId)` | Default module width in millimetres. |
+| `scaleFromXdimDp(symbolId, xDimMm, dpmm, filetype)` | Scale for the requested width, dots per mm and format. |
+| `xdimDpFromScale(symbolId, scale, xDimMmOrDpmm, filetype)` | Module width or resolution calculated from scale and the other known value. |
+| `version()` | Numeric Zint version, e.g. `21600` for 2.16.0, not the npm package version. |
 
-Return **file** - binary buffer with file
+### Browser scripts and upgrading from 1.0.1
 
-2. **_encodeAndVector_**(params, data)
+The default import `import wasmzint from 'wasmzint'` still works. Since 1.1.0,
+`file` uses unsigned bytes (`Uint8Array`) and warnings no longer discard a valid barcode.
+If you copy assets directly from `node_modules/wasmzint` or use a CDN, use the new `dist/` paths:
 
-Call zint function ZBarcode_Encode_and_Buffer_Vector
+| Files | Usage |
+| --- | --- |
+| `dist/wasmzint_sf.js` | Classic script with embedded WASM. Include `<script src="./dist/wasmzint_sf.js"></script>` and call the global `wasmzint()`. |
+| `dist/wasmzint.js` + `dist/wasmzint.wasm` | Serve both over HTTP(S). To relocate the binary, call `wasmzint({ locateFile: name => '/assets/' + name })`. |
+| `dist/wasmzint_sf_es6.js` | Standalone ES module with embedded WASM and a default export. For named constants, use `dist/constants.js` or import from the package root. |
 
-Return **vector** - object with vector elements
+[demo.html](https://github.com/oreons/WASMZint/blob/main/demo.html) shows how to draw an SVG on a canvas.
+Open it locally after building the repository.
 
-3. **_encodeAndBuffer_**(params, data)
+### Build from source
 
-Call zint function ZBarcode_Encode_and_Buffer
+Only contributors need Git, Python 3.10+, CMake 3.24+ and Ninja. If Ninja is missing,
+run `python -m pip install --target build/tools ninja` in the repository root.
+For the npm commands use Node.js 22 or 24 and npm.
 
-Return **bitmap** - bitmap image
-   **alphamap** -  array representing alpha channel
+```sh
+npm ci
+npm test
+```
 
-4. **_barcodeName_**(symbol_id)
- 
-Call zint function ZBarcode_BarcodeName
+`npm test` builds the library, type-checks the examples and runs the tests.
+`npm run build` builds and checks the declarations without running the runtime tests.
+The first build downloads the pinned submodules and installs the SDK locally:
+Zint 2.16.0, Emscripten 6.0.13, libpng 1.6.59 and zlib 1.4.
 
-5. **_cap_**(symbol_id, flags)
+| Platform | Full build without npm | Incremental, no downloads |
+| --- | --- | --- |
+| Windows | `.\build.bat` | `.\build_nodeps.bat` |
+| Linux | `./build.sh` | `./build_nodeps.sh` |
 
-Call zint function ZBarcode_Cap
+Embind generates the signatures from `src/zintbindings.cpp`. `scripts/constants.py`
+reads `zint.h`; `scripts/package.py` adds the package entry point, bilingual editor help
+and third-party notices. Edit the sources, not `dist/`.
 
-6. **_defaultXdim_**(symbol_id)
+Run `npm pack --dry-run` to inspect the package or `npm pack` to create the archive.
+Both use `prepack` to build the library. The archive contains the runtime files,
+types, notices, README, licence and package metadata, not the SDK or build tree.
 
-Call zint function ZBarcode_Default_Xdim
+The wrapper is released under the [Unlicense](https://github.com/oreons/WASMZint/blob/main/LICENSE). The Zint backend uses BSD-3-Clause.
+See `dist/THIRD_PARTY_NOTICES.txt` for the bundled components.
 
-7. **_scaleFromXdimDp_**(symbol_id, x_dim_mm, dpmm, filetype)
+---
 
-Call zint function ZBarcode_Scale_From_XdimDp
+## Русский
 
-8. **_xdimDpFromScale_**(symbol_id, scale, x_dim_mm_or_dpmm, filetype)
- 
-Call zint function ZBarcode_XdimDp_From_Scale
+`wasmzint` создаёт штрихкоды в браузере и Node.js с помощью библиотеки
+[Zint](https://zint.org.uk/), скомпилированной в WebAssembly. Поддерживаются
+QR Code, Data Matrix, EAN-13, Code 128, GS1-128, PDF417, Aztec и другие линейные
+и двумерные коды. Можно получить готовый файл SVG или PNG, пиксели для canvas
+либо фигуры и текст для собственной отрисовки.
 
-9. **_version_**()
-   Call zint function ZBarcode_Version
- 
+В npm-пакет входят ES-модуль со встроенным WASM, декларации TypeScript
+и именованные константы Zint. Для работы не нужны сервер, нативная библиотека
+или дополнительные npm-пакеты.
+
+### Быстрый старт
+
+```sh
+npm install wasmzint
+```
+
+Пример для ES-модуля создаёт EAN-13 с дополнительным пятизначным кодом.
+Расширение `outfile` задаёт формат изображения. На диск файл не записывается.
+
+```js
+import wasmzint, { BARCODE_EAN13 } from 'wasmzint'
+
+const { ZintWrapper } = await wasmzint()
+const zint = new ZintWrapper()
+try {
+  const out = zint.encodeAndPrint({
+    symbology: BARCODE_EAN13,
+    outfile: 'label.svg',
+    scale: 1.5,
+    fgcolour: '006400'
+  }, '123456789012+12345')
+
+  if (!out.result) throw new Error(out.error)
+  if (out.warning) console.warn(out.warning)
+  const svg = new TextDecoder().decode(out.file)
+  console.log(svg)
+} finally {
+  zint.delete()
+}
+```
+
+Инициализируйте модуль один раз. Для печати серии этикеток используйте один
+экземпляр `ZintWrapper` и вызывайте `delete()` после цикла. Параметры каждого
+штрихкода задаются заново. Возвращаемые массивы байтов — независимые копии:
+последующие вызовы и `delete()` их не меняют.
+
+### TypeScript и константы
+
+```ts
+import { BARCODE_QRCODE, UNICODE_MODE, type ZintOptions } from 'wasmzint'
+
+const options: ZintOptions = {
+  symbology: BARCODE_QRCODE,
+  input_mode: UNICODE_MODE,
+  eci: 26,
+  outfile: 'qr.png'
+}
+```
+
+Передайте эти параметры в `zint.encodeAndPrint(options, 'Привет')`. Значение
+ECI 26 явно задаёт UTF-8. В зависимости от метода результат имеет тип `FileResult`,
+`BufferResult` или `VectorResult`. Перед обращением к данным проверьте `out.result`.
+
+Чтобы заполнить список типов штрихкодов без загрузки WASM, используйте
+`import { barcode_items } from 'wasmzint/constants'`. Каждый элемент — пара
+`[название, идентификатор]`. Из этого же модуля можно импортировать отдельные константы.
+
+### Генерация штрихкодов
+
+Все три метода принимают `(options, data)` и возвращают результат синхронно.
+Для параметров по умолчанию передайте `{}`. Доступные поля описаны в типе
+`ZintOptions`, а значения `option_1`, `option_2` и `option_3` для разных типов
+штрихкодов — в [документации Zint](https://zint.org.uk/manual/chapter/5).
+
+| Метод | Поля при успешном выполнении |
+| --- | --- |
+| `encodeAndPrint` | `file` — массив `Uint8Array` с файлом в формате PNG (по умолчанию), SVG, GIF, BMP, EMF, EPS, PCX или TIF. |
+| `encodeAndBuffer` | `bitmap_width`, `bitmap_height`, `bitmap` (RGB) и `alphamap` (один байт на пиксель или `null`). С флагом `OUT_BUFFER_INTERMEDIATE` в `bitmap` возвращается один ASCII-байт на пиксель. |
+| `encodeAndVector` | Объект `vector` с полями `width`, `height`, `rectangles`, `hexagons`, `strings` и `circles`. |
+
+- `data` — строка или массив байтов. `length` задаётся **в байтах**, а не в символах
+  JavaScript. Если длина не указана или равна нулю, Zint читает данные до первого
+  нулевого байта. Для двоичных данных с нулевыми байтами укажите `length: bytes.byteLength`.
+  Длина больше размера входных данных считается ошибкой.
+- `rotate_angle` — угол поворота: 0, 90, 180 или 270 градусов.
+- При предупреждении (коды 1–4) сохраняется `result: true` и добавляются поля
+  `warningCode` и `warning`. Чтобы считать предупреждения ошибками, укажите
+  `warn_level: WARN_FAIL_ALL`. При ошибке возвращается `{ result: false, errorCode, error }`
+  без изображения.
+
+| Вспомогательный метод | Что возвращает |
+| --- | --- |
+| `barcodeName(symbolId)` | Имя константы Zint или пустую строку для неизвестного идентификатора. |
+| `cap(symbolId, flags)` | Те из запрошенных флагов, которые поддерживает данный тип штрихкода. |
+| `defaultXdim(symbolId)` | Ширину модуля по умолчанию в миллиметрах. |
+| `scaleFromXdimDp(symbolId, xDimMm, dpmm, filetype)` | Масштаб по ширине модуля, числу точек на миллиметр и формату файла. |
+| `xdimDpFromScale(symbolId, scale, xDimMmOrDpmm, filetype)` | Ширину модуля или разрешение по масштабу и второй известной величине. |
+| `version()` | Числовую версию Zint, например `21600` для 2.16.0. Это не версия npm-пакета. |
+
+### Подключение в браузере и переход с 1.0.1
+
+Прежний импорт `import wasmzint from 'wasmzint'` работает без изменений.
+Начиная с 1.1.0 поле `file` содержит беззнаковые байты (`Uint8Array`), а при
+предупреждении можно получить готовый штрихкод. Если вы копируете файлы из
+`node_modules/wasmzint` вручную или используете CDN, укажите новые пути через `dist/`:
+
+| Файлы | Подключение |
+| --- | --- |
+| `dist/wasmzint_sf.js` | Обычный скрипт со встроенным WASM. Подключите `<script src="./dist/wasmzint_sf.js"></script>` и вызовите глобальную функцию `wasmzint()`. |
+| `dist/wasmzint.js` + `dist/wasmzint.wasm` | Раздавайте оба файла по HTTP(S). Если бинарный файл лежит отдельно, используйте `wasmzint({ locateFile: name => '/assets/' + name })`. |
+| `dist/wasmzint_sf_es6.js` | Самостоятельный ES-модуль со встроенным WASM и экспортом по умолчанию. Именованные константы доступны из `dist/constants.js` или корня npm-пакета. |
+
+В [demo.html](https://github.com/oreons/WASMZint/blob/main/demo.html) показана
+отрисовка SVG на canvas. После сборки проекта этот файл можно открыть локально.
+
+### Сборка из исходников
+
+Только для сборки нужны Git, Python 3.10+, CMake 3.24+ и Ninja. Если Ninja
+не установлен, выполните `python -m pip install --target build/tools ninja`
+в корне репозитория. Для команд npm используйте Node.js 22 или 24 и npm.
+
+```sh
+npm ci
+npm test
+```
+
+`npm test` собирает библиотеку, проверяет типы и запускает тесты.
+`npm run build` собирает библиотеку и проверяет декларации без запуска тестов.
+При первой сборке загружаются подмодули и локально устанавливается SDK.
+Версии зафиксированы: Zint 2.16.0, Emscripten 6.0.13, libpng 1.6.59 и zlib 1.4.
+
+| Платформа | Полная сборка без npm | Повторная сборка без скачивания |
+| --- | --- | --- |
+| Windows | `.\build.bat` | `.\build_nodeps.bat` |
+| Linux | `./build.sh` | `./build_nodeps.sh` |
+
+Embind генерирует сигнатуры методов из `src/zintbindings.cpp`. Скрипт
+`scripts/constants.py` читает `zint.h`, а `scripts/package.py` добавляет точку входа
+пакета, двуязычные подсказки редактора и уведомления о сторонних компонентах.
+Вносите изменения в исходники, а не в `dist/`.
+
+Команда `npm pack --dry-run` показывает состав пакета, а `npm pack` создаёт архив.
+Обе команды запускают сборку через `prepack`. В архив входят файлы библиотеки,
+типы, уведомления, README, лицензия и метаданные пакета. SDK и промежуточные
+результаты сборки в него не попадают.
+
+Лицензия обёртки — [Unlicense](https://github.com/oreons/WASMZint/blob/main/LICENSE), библиотеки Zint — BSD-3-Clause.
+Условия распространения встроенных компонентов приведены в `dist/THIRD_PARTY_NOTICES.txt`.
