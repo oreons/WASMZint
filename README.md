@@ -118,8 +118,8 @@ barcode type, use its example or enter your own data, adjust the colours, size
 and rotation, then download PNG or SVG. Switch between English and Russian at
 the top of the page. Input is processed locally.
 
-The ZIP uses a 5 MiB WASM stack for PDF417, Compact PDF417 and HIBC PDF417.
-The original npm 1.1.0 build uses a smaller stack and can fail for these formats.
+For PDF417, Compact PDF417 and HIBC PDF417, use npm **1.1.1 or later** or the ZIP
+above. Both use a 5 MiB WASM stack to prevent the failure in npm 1.1.0.
 
 ### Build from source
 
@@ -135,7 +135,7 @@ npm test
 `npm test` builds the library, type-checks the examples and runs the tests.
 `npm run build` builds and checks the declarations without running the runtime tests.
 Open `demo.html` after the build. Use `npm run demo` to rebuild the interface
-only, or `npm run release` to run the tests and produce `WASMZint-1.1.0.zip`
+only, or `npm run release` to run the tests and produce `WASMZint-<version>.zip`
 and the static site in `build/pages/`. The commands below without npm build
 only the library, not the demo.
 
@@ -283,8 +283,8 @@ ECI 26 явно задаёт UTF-8. В зависимости от метода 
 цвета, размер и угол поворота. Результат можно скачать в PNG или SVG.
 Вверху страницы переключается язык интерфейса. Данные обрабатываются локально.
 
-В ZIP-сборке стек WASM увеличен до 5 МиБ для PDF417, Compact PDF417 и HIBC PDF417.
-В исходном npm-пакете 1.1.0 стек меньше, поэтому эти три формата могут не работать.
+Для PDF417, Compact PDF417 и HIBC PDF417 используйте npm-пакет **версии 1.1.1 или новее**
+либо ZIP по ссылке выше. В обеих сборках стек WASM увеличен до 5 МиБ, что устраняет сбой в npm-пакете 1.1.0.
 
 ### Сборка из исходников
 
@@ -300,7 +300,7 @@ npm test
 `npm test` собирает библиотеку, проверяет типы и запускает тесты.
 `npm run build` собирает библиотеку и проверяет декларации без запуска тестов.
 После сборки откройте `demo.html`. Команда `npm run demo` пересобирает только
-интерфейс, а `npm run release` запускает тесты, создаёт `WASMZint-1.1.0.zip`
+интерфейс, а `npm run release` запускает тесты, создаёт `WASMZint-<версия>.zip`
 и готовит статический сайт в `build/pages/`. Команды без npm из таблицы ниже
 собирают только библиотеку, без демо.
 
